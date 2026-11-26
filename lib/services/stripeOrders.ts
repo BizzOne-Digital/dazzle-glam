@@ -1,10 +1,8 @@
 import mongoose from "mongoose";
 import Stripe from "stripe";
 import { connectDB } from "@/lib/db/connect";
-import {
-  sendNewOrderAdminEmail,
-  sendOrderConfirmationEmail,
-} from "@/lib/email";
+import { sendOrderConfirmationEmail } from "@/lib/email";
+import { notifyAdminOfNewOrder } from "@/lib/services/orderNotify";
 import { createOrderNumber } from "@/lib/services/orders";
 import { Order, type IOrder } from "@/models/Commerce";
 
@@ -143,7 +141,6 @@ export async function fulfillStripeCheckoutSession(
 }
 
 export async function sendOrderEmails(order: IOrder) {
-  const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER;
   const customerName =
     [order.shippingAddress?.firstName, order.shippingAddress?.lastName]
       .filter(Boolean)
@@ -191,14 +188,5 @@ export async function sendOrderEmails(order: IOrder) {
     }
   }
 
-  if (adminEmail) {
-    try {
-      await sendNewOrderAdminEmail({
-        to: adminEmail,
-        ...payload,
-      });
-    } catch (error) {
-      console.error("Failed to send admin order notification:", error);
-    }
-  }
+  await notifyAdminOfNewOrder(order._id, payload);
 }

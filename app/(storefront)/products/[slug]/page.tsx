@@ -282,6 +282,7 @@ export default function ProductPage() {
       variantLabel: variantParts.length ? variantParts.join(" · ") : undefined,
       sku: product.sku,
       freeShipping: !!product.freeShipping,
+      reducedShipping: !!product.reducedShipping,
       quantityPriceBreaks: volumeDeals.length ? volumeDeals : undefined,
       bundleOnlyPricing: bundleOnly || undefined,
       fixedLineTotal:
@@ -913,7 +914,9 @@ export default function ProductPage() {
                 <span>
                   {product.freeShipping
                     ? "Free standard shipping on this item · Easy returns"
-                    : "Free shipping on qualifying orders · Easy returns"}
+                    : product.reducedShipping
+                      ? "Standard shipping just $3.99 on this item · Easy returns"
+                      : "Free shipping on qualifying orders · Easy returns"}
                 </span>
               </p>
 

@@ -16,7 +16,12 @@ import {
   sendInteracOrderConfirmationEmail,
   sendOrderConfirmationEmail,
   sendOrderShippedEmail,
+  sendEmail,
 } from "@/lib/email";
+import {
+  getAdminNotificationRecipient,
+  notifyAdminOfNewOrder,
+} from "@/lib/services/orderNotify";
 import { getSiteSettings } from "@/actions/settings";
 
 const STATUSES_THAT_MARK_PAID: OrderStatus[] = [
@@ -268,6 +273,51 @@ export async function resendOrderConfirmationEmail(orderId: string) {
         error instanceof Error
           ? error.message
           : "Failed to send confirmation email",
+    };
+  }
+}
+
+export async function resendAdminOrderNotification(orderId: string) {
+  await requireAdmin();
+  await connectDB();
+  const order = await Order.findById(orderId);
+  if (!order) return { success: false as const, error: "Order not found" };
+
+  const customerName =
+    `${order.shippingAddress?.firstName || ""} ${order.shippingAddress?.lastName || ""}`.trim() ||
+    "Customer";
+  const result = await notifyAdminOfNewOrder(
+    order._id,
+    orderEmailPayload(order, customerName)
+  );
+  revalidatePath("/admin/orders");
+  return result.ok
+    ? { success: true as const, to: getAdminNotificationRecipient() }
+    : { success: false as const, error: result.error || "Failed to send" };
+}
+
+/** Sends a sample email to the order-notification address to verify SMTP works. */
+export async function sendTestAdminNotification() {
+  await requireAdmin();
+  const to = getAdminNotificationRecipient();
+  if (!to) {
+    return {
+      success: false as const,
+      error: "No ADMIN_EMAIL or SMTP_USER is configured on the server.",
+    };
+  }
+  try {
+    await sendEmail({
+      to,
+      subject: "Test: new order notification — Dazzle Glam",
+      html: `<div style="font-family:sans-serif"><h2>Notification test</h2><p>If you can read this, new-order emails will reach this inbox. Sent ${new Date().toLocaleString()}.</p></div>`,
+    });
+    return { success: true as const, to };
+  } catch (error) {
+    console.error("sendTestAdminNotification:", error);
+    return {
+      success: false as const,
+      error: error instanceof Error ? error.message : "Failed to send test email",
     };
   }
 }

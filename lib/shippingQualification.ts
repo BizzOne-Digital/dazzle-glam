@@ -13,6 +13,32 @@ function parseProductIdFromCartKey(id: string): string | null {
   return productId || null;
 }
 
+/** Server-side check: does any product in the order have $3.99 reduced shipping? */
+export async function orderQualifiesForReducedShipping(
+  items: Array<{ id?: string }>
+): Promise<boolean> {
+  const ids = [
+    ...new Set(
+      items
+        .map((item) => parseProductIdFromCartKey(item.id || ""))
+        .filter((id): id is string => !!id && mongoose.isValidObjectId(id))
+    ),
+  ];
+  if (!ids.length) return false;
+
+  try {
+    await connectDB();
+    const count = await Product.countDocuments({
+      _id: { $in: ids },
+      reducedShipping: true,
+    });
+    return count > 0;
+  } catch (error) {
+    console.error("orderQualifiesForReducedShipping:", error);
+    return false;
+  }
+}
+
 export async function orderQualifiesForProductFreeShipping(
   items: Array<{ id?: string; name?: string; freeShipping?: boolean }>
 ): Promise<boolean> {

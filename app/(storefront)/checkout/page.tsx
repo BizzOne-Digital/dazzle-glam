@@ -18,6 +18,7 @@ import {
   CANADA_TAX_RATE,
   EXPRESS_SHIPPING_COST,
   FREE_SHIPPING_THRESHOLD,
+  REDUCED_SHIPPING_COST,
   STANDARD_SHIPPING_COST,
   USA_STANDARD_SHIPPING_COST,
   US_STATES,
@@ -31,7 +32,10 @@ import {
   type ShippingCountry,
   type ShippingMethodId,
 } from "@/lib/shipping";
-import { cartQualifiesForProductFreeShipping } from "@/lib/products/promotions";
+import {
+  cartQualifiesForProductFreeShipping,
+  cartQualifiesForReducedShipping,
+} from "@/lib/products/promotions";
 import { cartSubtotal, getCartLineTotal } from "@/lib/pricing/cartLine";
 import { validateCartItemsForCheckout } from "@/lib/pricing/checkoutValidation";
 
@@ -64,13 +68,20 @@ export default function CheckoutPage() {
 
   const subtotal = cartSubtotal(items);
   const productFreeShipping = cartQualifiesForProductFreeShipping(items);
+  const productReducedShipping = cartQualifiesForReducedShipping(items);
   const effectiveShippingMethod = resolveShippingMethod(shippingMethod, country);
   const shippingCost = calcShippingCost(
     subtotal,
     effectiveShippingMethod,
     country,
-    { productFreeShipping }
+    { productFreeShipping, productReducedShipping }
   );
+  const standardCaPrice = productReducedShipping
+    ? REDUCED_SHIPPING_COST
+    : STANDARD_SHIPPING_COST;
+  const standardUsPrice = productReducedShipping
+    ? REDUCED_SHIPPING_COST
+    : USA_STANDARD_SHIPPING_COST;
   const tax = calcTaxAmount(subtotal, shippingCost, country);
   const total = subtotal + shippingCost + tax;
   const freeStandardShipping =
@@ -311,7 +322,7 @@ export default function CheckoutPage() {
                 >
                   {productFreeShipping
                     ? "Free standard shipping on this item."
-                    : `Standard Shipping to USA is ${formatCurrency(USA_STANDARD_SHIPPING_COST)}.`}
+                    : `Standard Shipping to USA is ${formatCurrency(standardUsPrice)}.`}
                 </p>
               ) : freeStandardShipping ? (
                 <p className="mt-3 text-sm text-emerald-400">
@@ -324,7 +335,7 @@ export default function CheckoutPage() {
                 <p className="mt-3 text-sm text-white/50">
                   Add {formatCurrency(FREE_SHIPPING_THRESHOLD - subtotal)} more
                   for free standard shipping. Standard is{" "}
-                  {formatCurrency(STANDARD_SHIPPING_COST)}.
+                  {formatCurrency(standardCaPrice)}.
                 </p>
               )}
               <div className="mt-4 space-y-3">
@@ -352,7 +363,7 @@ export default function CheckoutPage() {
                     <span className="text-sm">
                       {productFreeShipping
                         ? "Free"
-                        : formatCurrency(USA_STANDARD_SHIPPING_COST)}
+                        : formatCurrency(standardUsPrice)}
                     </span>
                   </label>
                 ) : (
@@ -382,7 +393,7 @@ export default function CheckoutPage() {
                       <span className="text-sm">
                         {freeStandardShipping
                           ? "Free"
-                          : formatCurrency(STANDARD_SHIPPING_COST)}
+                          : formatCurrency(standardCaPrice)}
                       </span>
                     </label>
                     <label

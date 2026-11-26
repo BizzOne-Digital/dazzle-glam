@@ -102,6 +102,7 @@ export default function EditProductPage() {
   const [isComingSoon, setIsComingSoon] = useState(false);
   const [pinToShopTop, setPinToShopTop] = useState(false);
   const [freeShipping, setFreeShipping] = useState(false);
+  const [reducedShipping, setReducedShipping] = useState(false);
   const [quantityPriceBreaks, setQuantityPriceBreaks] = useState<
     Array<{ quantity: number; price: number }>
   >([]);
@@ -199,6 +200,7 @@ export default function EditProductPage() {
         }
         setPinToShopTop(!!p.pinToShopTop);
         setFreeShipping(!!p.freeShipping);
+        setReducedShipping(!!p.reducedShipping);
         setQuantityPriceBreaks(
           Array.isArray(p.quantityPriceBreaks) ? p.quantityPriceBreaks : []
         );
@@ -371,6 +373,7 @@ export default function EditProductPage() {
         isComingSoon,
         pinToShopTop,
         freeShipping,
+        reducedShipping,
         quantityPriceBreaks,
       });
       if (result.success) {
@@ -1105,6 +1108,15 @@ export default function EditProductPage() {
                   onChange={(e) => setFreeShipping(e.target.checked)}
                 />
                 Free standard shipping (no order minimum)
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-fuchsia"
+                  checked={reducedShipping}
+                  onChange={(e) => setReducedShipping(e.target.checked)}
+                />
+                Reduced standard shipping ($3.99 flat)
               </label>
             </div>
           </div>

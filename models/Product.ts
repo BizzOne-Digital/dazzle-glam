@@ -60,6 +60,8 @@ export interface IProduct {
   pinToShopTop: boolean;
   /** Standard shipping is free when this product is in the cart (no order minimum). */
   freeShipping: boolean;
+  /** Standard shipping is a flat $3.99 when this product is in the cart. */
+  reducedShipping: boolean;
   /** Bundle deals e.g. 4 items for $10 (leftover units use unit price). */
   quantityPriceBreaks: Array<{ quantity: number; price: number }>;
   /** Customer must pick an exact volume tier (no single-unit qty). */
@@ -174,6 +176,7 @@ const ProductSchema = new Schema<IProduct>(
     isOnSale: { type: Boolean, default: false },
     pinToShopTop: { type: Boolean, default: false, index: true },
     freeShipping: { type: Boolean, default: false },
+    reducedShipping: { type: Boolean, default: false },
     quantityPriceBreaks: {
       type: [QuantityPriceBreakSchema],
       default: [],

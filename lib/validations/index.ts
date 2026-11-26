@@ -112,6 +112,7 @@ export const productSchema = z.object({
   isOnSale: z.boolean().default(false),
   pinToShopTop: z.boolean().default(false),
   freeShipping: z.boolean().default(false),
+  reducedShipping: z.boolean().default(false),
   quantityPriceBreaks: z
     .array(
       z.object({

@@ -45,6 +45,7 @@ export type MongoProductLike = {
   isOnSale?: boolean;
   pinToShopTop?: boolean;
   freeShipping?: boolean;
+  reducedShipping?: boolean;
   quantityPriceBreaks?: Array<{ quantity: number; price: number }>;
   bundleOnlyPricing?: boolean;
   compareAtPrice?: number;
@@ -128,6 +129,7 @@ export function mapMongoProduct(p: MongoProductLike): DemoProduct {
       materials: p.materials,
       freeShipping: p.freeShipping,
     }),
+    reducedShipping: !!p.reducedShipping,
     quantityPriceBreaks: effectiveQuantityPriceBreaks({
       name: p.name,
       slug: p.slug,

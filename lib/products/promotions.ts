@@ -15,6 +15,7 @@ export type ProductPromotionFields = {
   materials?: string[];
   pinToShopTop?: boolean;
   freeShipping?: boolean;
+  reducedShipping?: boolean;
   quantityPriceBreaks?: QuantityPriceBreak[];
 };
 
@@ -53,6 +54,12 @@ export function productQualifiesForFreeShipping(
   p: ProductPromotionFields
 ): boolean {
   return !!p.freeShipping || matchesFundraisingProduct(p);
+}
+
+export function cartQualifiesForReducedShipping(
+  lines: Array<{ reducedShipping?: boolean }>
+): boolean {
+  return lines.some((line) => !!line.reducedShipping);
 }
 
 /** Fundraising / pack-only products: customer must pick an exact bundle tier. */

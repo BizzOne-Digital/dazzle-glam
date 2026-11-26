@@ -116,6 +116,7 @@ export async function updateProductAdmin(
     isOnSale?: boolean;
     pinToShopTop?: boolean;
     freeShipping?: boolean;
+    reducedShipping?: boolean;
     quantityPriceBreaks?: Array<{ quantity: number; price: number }>;
     compareAtPrice?: number;
     sku?: string;
@@ -256,6 +257,9 @@ export async function updateProductAdmin(
     if (data.freeShipping !== undefined) {
       product.freeShipping = !!data.freeShipping;
     }
+    if (data.reducedShipping !== undefined) {
+      product.reducedShipping = !!data.reducedShipping;
+    }
     if (data.quantityPriceBreaks !== undefined) {
       product.quantityPriceBreaks = normalizeQuantityPriceBreaks(
         data.quantityPriceBreaks
@@ -314,6 +318,7 @@ export async function updateProductAdmin(
           variants: product.variants || [],
           pinToShopTop: !!product.pinToShopTop,
           freeShipping: !!product.freeShipping,
+          reducedShipping: !!product.reducedShipping,
           quantityPriceBreaks: product.quantityPriceBreaks || [],
         },
       }

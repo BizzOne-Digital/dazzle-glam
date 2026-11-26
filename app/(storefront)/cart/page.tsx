@@ -10,7 +10,10 @@ import { ProductCard } from "@/components/products/ProductCard";
 import { useCartStore } from "@/lib/store/cart";
 import { formatCurrency } from "@/lib/utils";
 import { calcShippingCost } from "@/lib/shipping";
-import { cartQualifiesForProductFreeShipping } from "@/lib/products/promotions";
+import {
+  cartQualifiesForProductFreeShipping,
+  cartQualifiesForReducedShipping,
+} from "@/lib/products/promotions";
 import { cartSubtotal, getCartLineTotal } from "@/lib/pricing/cartLine";
 import { cartLineUsesBundleOnlyPricing } from "@/lib/pricing/checkoutValidation";
 import { demoProducts, toCardProduct } from "@/lib/data/demo";
@@ -35,6 +38,7 @@ export default function CartPage() {
   const productFreeShipping = cartQualifiesForProductFreeShipping(items);
   const shipping = calcShippingCost(discountedSubtotal, "standard", "CA", {
     productFreeShipping,
+    productReducedShipping: cartQualifiesForReducedShipping(items),
   });
   const tax = (discountedSubtotal + shipping) * 0.13;
   const total = discountedSubtotal + shipping + tax;

@@ -32,6 +32,7 @@ export interface DemoProduct {
   isOnSale?: boolean;
   pinToShopTop?: boolean;
   freeShipping?: boolean;
+  reducedShipping?: boolean;
   quantityPriceBreaks?: Array<{ quantity: number; price: number }>;
   bundleOnlyPricing?: boolean;
   compareAtPrice?: number;

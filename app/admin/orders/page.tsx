@@ -12,6 +12,8 @@ import { formatCurrency } from "@/lib/utils";
 import {
   deleteAdminOrder,
   deleteDummyOrders,
+  resendAdminOrderNotification,
+  sendTestAdminNotification,
   updateAdminOrderStatus,
 } from "@/actions/orders";
 import type { OrderStatus } from "@/types";
@@ -32,6 +34,8 @@ type AdminOrderRow = {
   trackingNumber?: string;
   courier?: string;
   internalNotes?: string;
+  adminNotifiedAt?: string;
+  adminNotifyError?: string;
   items?: Array<{
     name: string;
     quantity: number;
@@ -70,6 +74,8 @@ export default function AdminOrdersPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [resending, setResending] = useState(false);
   const [status, setStatus] = useState<OrderStatus>("pending");
   const [trackingNumber, setTrackingNumber] = useState("");
   const [courier, setCourier] = useState("");
@@ -165,6 +171,47 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const sendTest = async () => {
+    setTesting(true);
+    try {
+      const res = await sendTestAdminNotification();
+      if (!res.success) throw new Error(res.error);
+      toast.success(`Test email sent to ${res.to}. Check the inbox and spam.`);
+    } catch (err) {
+      toast.error(
+        `Test email failed: ${err instanceof Error ? err.message : "unknown error"}`
+      );
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const resendNotification = async () => {
+    if (!detail) return;
+    setResending(true);
+    try {
+      const res = await resendAdminOrderNotification(detail._id);
+      if (!res.success) throw new Error(res.error);
+      toast.success(`Notification sent to ${res.to}`);
+      const patch = {
+        adminNotifiedAt: new Date().toISOString(),
+        adminNotifyError: undefined,
+      };
+      setDetail((prev) => (prev ? { ...prev, ...patch } : prev));
+      setOrders((prev) =>
+        prev.map((o) => (o._id === detail._id ? { ...o, ...patch } : o))
+      );
+    } catch (err) {
+      toast.error(
+        `Notification failed: ${err instanceof Error ? err.message : "unknown error"}`
+      );
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const failedNotifications = orders.filter((o) => !!o.adminNotifyError).length;
+
   const saveDetail = async () => {
     if (!detail) return;
     setSaving(true);
@@ -247,6 +294,31 @@ export default function AdminOrdersPage() {
                   ? new Date(detail.createdAt).toLocaleString()
                   : "—"}
               </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-white/45">Owner email alert:</span>
+                {detail.adminNotifiedAt ? (
+                  <span className="text-emerald-400">
+                    Sent {new Date(detail.adminNotifiedAt).toLocaleString()}
+                  </span>
+                ) : detail.adminNotifyError ? (
+                  <span className="text-red-400">
+                    Not sent — {detail.adminNotifyError}
+                  </span>
+                ) : (
+                  <span className="text-white/50">
+                    No record (order predates tracking)
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  loading={resending}
+                  onClick={() => void resendNotification()}
+                >
+                  Resend alert
+                </Button>
+              </div>
             </div>
 
             <div className="rounded-xl border border-white/10 p-6">
@@ -425,15 +497,34 @@ export default function AdminOrdersPage() {
               : `${filtered.length} order${filtered.length === 1 ? "" : "s"} · click a row for details`}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          loading={clearing}
-          onClick={() => void clearDummies()}
-        >
-          Remove dummy orders
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            loading={testing}
+            onClick={() => void sendTest()}
+          >
+            Send test notification
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={clearing}
+            onClick={() => void clearDummies()}
+          >
+            Remove dummy orders
+          </Button>
+        </div>
       </div>
+
+      {failedNotifications > 0 && (
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+          {failedNotifications} order{failedNotifications === 1 ? "" : "s"} did
+          not trigger an owner email alert. Open the order and use &quot;Resend
+          alert&quot;, or click &quot;Send test notification&quot; to diagnose
+          the email setup.
+        </div>
+      )}
 
       <Input
         value={q}
@@ -481,7 +572,14 @@ export default function AdminOrdersPage() {
                   }}
                   className="cursor-pointer border-t border-white/5 transition hover:bg-fuchsia/10"
                 >
-                  <td className="p-3 font-medium text-fuchsia">{o.orderNumber}</td>
+                  <td className="p-3 font-medium text-fuchsia">
+                    {o.orderNumber}
+                    {o.adminNotifyError && (
+                      <span className="ml-2 rounded bg-red-500/20 px-1.5 py-0.5 text-[10px] font-normal uppercase text-red-300">
+                        Alert not sent
+                      </span>
+                    )}
+                  </td>
                   <td className="p-3">
                     <p>{customer}</p>
                     <p className="text-xs text-white/40">{o.email}</p>

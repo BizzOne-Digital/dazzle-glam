@@ -114,6 +114,10 @@ export interface IOrder {
   internalNotes?: string;
   cancelledAt?: Date;
   refundedAt?: Date;
+  /** Set when the new-order email to the store owner was sent successfully. */
+  adminNotifiedAt?: Date;
+  /** Last error from sending the new-order email to the store owner. */
+  adminNotifyError?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -198,6 +202,8 @@ const OrderSchema = new Schema<IOrder>(
     },
     trackingNumber: String,
     courier: String,
+    adminNotifiedAt: Date,
+    adminNotifyError: String,
     stripePaymentIntentId: String,
     stripeSessionId: String,
     notes: String,

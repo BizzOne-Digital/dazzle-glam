@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db/connect";
-import {
-  sendNewOrderAdminEmail,
-  sendInteracOrderConfirmationEmail,
-} from "@/lib/email";
+import { sendInteracOrderConfirmationEmail } from "@/lib/email";
+import { notifyAdminOfNewOrder } from "@/lib/services/orderNotify";
 import { createOrderNumber } from "@/lib/services/orders";
 import {
   calcShippingCost,
@@ -13,7 +11,10 @@ import {
   resolveShippingMethod,
   type ShippingMethodId,
 } from "@/lib/shipping";
-import { orderQualifiesForProductFreeShipping } from "@/lib/shippingQualification";
+import {
+  orderQualifiesForProductFreeShipping,
+  orderQualifiesForReducedShipping,
+} from "@/lib/shippingQualification";
 import { priceCheckoutLines } from "@/lib/pricing/checkoutPricing";
 import { validatePricedCheckoutLines } from "@/lib/pricing/checkoutValidation";
 import { getSiteSettings } from "@/actions/settings";
@@ -119,11 +120,14 @@ export async function POST(req: Request) {
         sku: item.sku,
       }))
     );
+    const productReducedShipping = await orderQualifiesForReducedShipping(
+      items.map((item) => ({ id: item.id }))
+    );
     const shippingAmount = calcShippingCost(
       subtotal,
       shippingMethod,
       shippingCountry,
-      { productFreeShipping }
+      { productFreeShipping, productReducedShipping }
     );
     const taxAmount = calcTaxAmount(subtotal, shippingAmount, shippingCountry);
     const total = Math.round((subtotal + shippingAmount + taxAmount) * 100) / 100;
@@ -223,17 +227,7 @@ export async function POST(req: Request) {
       console.error("Interac customer email failed:", error);
     }
 
-    const adminEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER;
-    if (adminEmail) {
-      try {
-        await sendNewOrderAdminEmail({
-          to: adminEmail,
-          ...payload,
-        });
-      } catch (error) {
-        console.error("Interac admin email failed:", error);
-      }
-    }
+    await notifyAdminOfNewOrder(order._id, payload);
 
     return NextResponse.json({
       orderNumber,

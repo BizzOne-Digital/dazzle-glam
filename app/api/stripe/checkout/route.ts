@@ -8,7 +8,10 @@ import {
   shippingMethodLabel,
   type ShippingMethodId,
 } from "@/lib/shipping";
-import { orderQualifiesForProductFreeShipping } from "@/lib/shippingQualification";
+import {
+  orderQualifiesForProductFreeShipping,
+  orderQualifiesForReducedShipping,
+} from "@/lib/shippingQualification";
 import { priceCheckoutLines } from "@/lib/pricing/checkoutPricing";
 import { validatePricedCheckoutLines } from "@/lib/pricing/checkoutValidation";
 
@@ -111,11 +114,14 @@ export async function POST(req: Request) {
         sku: item.sku,
       }))
     );
+    const productReducedShipping = await orderQualifiesForReducedShipping(
+      items.map((item) => ({ id: item.id }))
+    );
     const shippingCost = calcShippingCost(
       subtotal,
       shippingMethod,
       shippingCountry,
-      { productFreeShipping }
+      { productFreeShipping, productReducedShipping }
     );
     const taxAmount = calcTaxAmount(subtotal, shippingCost, shippingCountry);
     const total = Math.round((subtotal + shippingCost + taxAmount) * 100) / 100;

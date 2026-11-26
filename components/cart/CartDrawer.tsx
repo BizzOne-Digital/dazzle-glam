@@ -8,7 +8,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useCartStore } from "@/lib/store/cart";
 import { formatCurrency } from "@/lib/utils";
 import { calcShippingCost } from "@/lib/shipping";
-import { cartQualifiesForProductFreeShipping } from "@/lib/products/promotions";
+import {
+  cartQualifiesForProductFreeShipping,
+  cartQualifiesForReducedShipping,
+} from "@/lib/products/promotions";
 import { cartSubtotal, getCartLineTotal } from "@/lib/pricing/cartLine";
 import { cartLineUsesBundleOnlyPricing } from "@/lib/pricing/checkoutValidation";
 
@@ -24,6 +27,7 @@ export function CartDrawer() {
   const productFreeShipping = cartQualifiesForProductFreeShipping(items);
   const shipping = calcShippingCost(discountedSubtotal, "standard", "CA", {
     productFreeShipping,
+    productReducedShipping: cartQualifiesForReducedShipping(items),
   });
   const total = discountedSubtotal + shipping;
   const totalQty = items.reduce((n, i) => n + i.quantity, 0);

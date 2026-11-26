@@ -4,6 +4,8 @@ export const FREE_SHIPPING_THRESHOLD = 50;
 export const STANDARD_SHIPPING_COST = 6.99;
 export const USA_STANDARD_SHIPPING_COST = 10.99;
 export const EXPRESS_SHIPPING_COST = 15;
+/** Flat standard shipping when the cart has a "reduced shipping" product. */
+export const REDUCED_SHIPPING_COST = 3.99;
 export const CANADA_TAX_RATE = 0.13;
 
 export type ShippingCountry = "CA" | "US";
@@ -114,6 +116,8 @@ export function resolveShippingMethod(
 export type ShippingCostOptions = {
   /** Cart includes a product flagged for free standard shipping (no minimum). */
   productFreeShipping?: boolean;
+  /** Cart includes a product flagged for $3.99 standard shipping. Free shipping wins over this. */
+  productReducedShipping?: boolean;
 };
 
 export function calcShippingCost(
@@ -135,12 +139,14 @@ export function calcShippingCost(
     }
   }
 
+  const reduced = !!options?.productReducedShipping;
+
   if (method === "standard_usa" || country === "US") {
-    return USA_STANDARD_SHIPPING_COST;
+    return reduced ? REDUCED_SHIPPING_COST : USA_STANDARD_SHIPPING_COST;
   }
 
   if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
-  return STANDARD_SHIPPING_COST;
+  return reduced ? REDUCED_SHIPPING_COST : STANDARD_SHIPPING_COST;
 }
 
 export function calcTaxAmount(
