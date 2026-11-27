@@ -1,7 +1,7 @@
 /** Shared shipping rules for cart + checkout (matches admin defaults). */
 
 export const FREE_SHIPPING_THRESHOLD = 50;
-export const STANDARD_SHIPPING_COST = 6.99;
+export const STANDARD_SHIPPING_COST = 4.99;
 export const USA_STANDARD_SHIPPING_COST = 10.99;
 export const EXPRESS_SHIPPING_COST = 15;
 /** Flat standard shipping when the cart has a "reduced shipping" product. */
